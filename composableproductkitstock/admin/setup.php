@@ -330,7 +330,8 @@ print '</form>';
 print '</div><br>';
 
 if ($showpreview) {
-	$recipients = $mailer->getRecipients();
+	$excluded = array();
+	$recipients = $mailer->getRecipients($excluded);
 	$duestart = $mailer->getDuePeriodStart();
 	$stats = ($duestart ? $mailer->getSendingStats($duestart) : array());
 	if (!is_array($stats)) {
@@ -372,6 +373,30 @@ if ($showpreview) {
 		}
 		print '</table>';
 		print '</div><br>';
+
+		// Contacts of the category left out, so that a missing recipient can be explained
+		if (!empty($excluded)) {
+			print load_fiche_titre($langs->trans('CPKSExcludedContacts').' ('.count($excluded).')', '', 'contact');
+			print '<div class="div-table-responsive-no-min">';
+			print '<table class="noborder centpercent">';
+			print '<tr class="liste_titre">';
+			print '<td>'.$langs->trans('Contact').'</td>';
+			print '<td>'.$langs->trans('ThirdParty').'</td>';
+			print '<td>'.$langs->trans('Email').'</td>';
+			print '<td>'.$langs->trans('CPKSExclusionReason').'</td>';
+			print '</tr>';
+			foreach ($excluded as $item) {
+				$contact = $item['contact'];
+				print '<tr class="oddeven">';
+				print '<td class="tdoverflowmax200">'.(is_object($contact) ? $contact->getNomUrl(1) : '').'</td>';
+				print '<td class="tdoverflowmax200">'.(is_object($contact) && is_object($contact->thirdparty) ? $contact->thirdparty->getNomUrl(1) : '').'</td>';
+				print '<td class="tdoverflowmax250">'.(is_object($contact) ? dol_escape_htmltag($contact->email) : '').'</td>';
+				print '<td>'.img_warning('', '', 'pictofixedwidth').dol_escape_htmltag($langs->trans($item['reason'], $item['param'])).'</td>';
+				print '</tr>';
+			}
+			print '</table>';
+			print '</div><br>';
+		}
 	}
 }
 
