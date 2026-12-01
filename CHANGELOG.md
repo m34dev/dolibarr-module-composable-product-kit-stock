@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-01
+
+### Added
+
+- Recipients preview lists the contacts of the category left out of the sending, with the reason (disabled, no or invalid email, unsubscribed, third party closed, duplicate email)
+
+### Fixed
+
+- Active contacts considered disabled and never sent the export with Dolibarr 21 and 22
+
 ## [1.3.0] - 2026-11-20
 
 ### Added

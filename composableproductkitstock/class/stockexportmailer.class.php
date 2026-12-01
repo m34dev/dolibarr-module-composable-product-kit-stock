@@ -320,10 +320,14 @@ class StockExportMailer
 	 * sub-categories, with a valid email that is not unsubscribed, whose third party (if any) is active.
 	 * Contacts sharing an email receive a single email (the first one by id).
 	 *
+	 * @param	?array<int,array{contact:?Contact,reason:string,param:string}>	$excluded	Filled with the contacts of the category that are left out, and why (translation key and its parameter)
 	 * @return	array<int,Contact>|int		Contacts by id, or -1 on error
 	 */
-	public function getRecipients()
+	public function getRecipients(&$excluded = null)
 	{
+		global $langs;
+
+		$excluded = array();
 		$categoryId = getDolGlobalInt('COMPOSABLEPRODUCTKITSTOCK_EMAIL_CONTACT_CATEGORY');
 		if ($categoryId <= 0) {
 			return array();
@@ -360,25 +364,41 @@ class StockExportMailer
 		foreach ($contactIds as $contactId) {
 			$contact = new Contact($this->db);
 			if ($contact->fetch($contactId) <= 0) {
+				$excluded[$contactId] = array('contact' => null, 'reason' => 'CPKSExcludedNotFound', 'param' => (string) $contactId);
 				continue;
 			}
-			if ((int) $contact->status != 1 || !isValidEmail($contact->email)) {
+			if ($contact->socid > 0) {
+				$contact->fetch_thirdparty(); // Also shown in the recipients preview
+			}
+			// Contact::fetch() sets status only since Dolibarr 23, before that only the deprecated statut
+			$contactstatus = (isset($contact->status) && $contact->status !== '') ? $contact->status : $contact->statut;
+			if ((int) $contactstatus != 1) {
+				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedInactive', 'param' => '');
+				continue;
+			}
+			if (trim((string) $contact->email) === '') {
+				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedNoEmail', 'param' => '');
+				continue;
+			}
+			if (!isValidEmail($contact->email)) {
+				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedInvalidEmail', 'param' => '');
 				continue;
 			}
 			if ($contact->getNoEmail() < 0 || !empty($contact->no_email)) {
-				continue; // Unsubscribed (llx_mailing_unsubscribe)
+				// Unsubscribed (llx_mailing_unsubscribe)
+				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedUnsubscribed', 'param' => '');
+				continue;
 			}
-			if ($contact->socid > 0) {
-				$contact->fetch_thirdparty();
-				if (!is_object($contact->thirdparty) || (int) $contact->thirdparty->status != 1) {
-					continue;
-				}
+			if ($contact->socid > 0 && (!is_object($contact->thirdparty) || (int) $contact->thirdparty->status != 1)) {
+				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedThirdpartyClosed', 'param' => '');
+				continue;
 			}
 			$key = strtolower(trim($contact->email));
 			if (isset($emails[$key])) {
+				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedDuplicateEmail', 'param' => $recipients[$emails[$key]]->getFullName($langs));
 				continue;
 			}
-			$emails[$key] = 1;
+			$emails[$key] = $contactId;
 			$recipients[$contactId] = $contact;
 		}
 
