@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Recipients preview lists the contacts of the category left out of the sending, with the reason (disabled, no or invalid email, unsubscribed, third party closed, duplicate email)
 
+### Fixed
+
+- Active contacts considered disabled and never sent the export with Dolibarr 21 and 22
+
 ## [1.3.0] - 2026-11-20
 
 ### Added

@@ -370,7 +370,9 @@ class StockExportMailer
 			if ($contact->socid > 0) {
 				$contact->fetch_thirdparty(); // Also shown in the recipients preview
 			}
-			if ((int) $contact->status != 1) {
+			// Contact::fetch() sets status only since Dolibarr 23, before that only the deprecated statut
+			$contactstatus = (isset($contact->status) && $contact->status !== '') ? $contact->status : $contact->statut;
+			if ((int) $contactstatus != 1) {
 				$excluded[$contactId] = array('contact' => $contact, 'reason' => 'CPKSExcludedInactive', 'param' => '');
 				continue;
 			}
