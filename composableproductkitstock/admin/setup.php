@@ -302,7 +302,8 @@ if ($mailer->isAutoEnabled()) {
 	$status[] = $langs->trans('CPKSStatusDisabled');
 }
 if (getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_LASTRUN')) {
-	$status[] = $langs->trans('CPKSStatusLastRun', dol_escape_htmltag(getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_LASTRUN')));
+	// Stored from trans(), so accents are already HTML entities: decoded first, else escaped twice
+	$status[] = $langs->trans('CPKSStatusLastRun', dol_escape_htmltag(dol_html_entity_decode(getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_LASTRUN'), ENT_QUOTES | ENT_HTML5)));
 }
 print info_admin(implode('<br>', $status), 0, 0, 'info');
 
