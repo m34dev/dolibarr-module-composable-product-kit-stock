@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-09
+
+### Added
+
+- Variant attribute columns (color, size...) in the export, when the product variants module is enabled
+- Export column order: drag the exported fields in module setup. Applies to the CSV export and to the export sent by email.
+
 ## [1.3.2] - 2026-12-01
 
 ### Fixed

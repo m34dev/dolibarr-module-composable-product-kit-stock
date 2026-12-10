@@ -46,6 +46,7 @@ CPKSSetupSectionEmail = Email
 COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORY = Catégorie de produits
 COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORYTooltip = Produits de cette catégorie et de ses sous-catégories, en vente uniquement. Laisser vide pour exporter tous les produits en vente.
 COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS = Champs exportés
+COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNSTooltip = Glisser les lignes pour changer l'ordre des colonnes. L'export CSV téléchargé manuellement suit aussi cet ordre. Les attributs de variante (couleur, taille...) sont renseignés pour les variantes de produits uniquement.
 CPKSCsvSeparator = Séparateur CSV
 CPKSCsvSeparatorTooltip = Paramètre Dolibarr utilisé par tous les exports CSV. Les nombres utilisent la virgule décimale quand le séparateur est un point-virgule.
 CPKSChangeCsvSeparator = Modifier dans la configuration du module Exports

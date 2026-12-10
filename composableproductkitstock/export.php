@@ -60,6 +60,8 @@ if (empty($selected)) {
 	}
 }
 
+$selected = ComposableProductKitStock::sortExportColumns($selected, $langs); // In the order of the module setup
+
 $catId = (int) GETPOST('search_category_product_id', 'int');
 
 $productIds = ComposableProductKitStock::fetchExportProductIds($catId > 0 ? $catId : 0, true); // With sub-categories, as the export sent by email

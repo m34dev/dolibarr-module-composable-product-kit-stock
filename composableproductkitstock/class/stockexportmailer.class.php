@@ -140,7 +140,7 @@ class StockExportMailer
 	}
 
 	/**
-	 * Columns of the emailed export, as configured (only those still available).
+	 * Columns of the emailed export, in the order of the module setup (only those still available).
 	 *
 	 * @return	string[]
 	 */
@@ -148,12 +148,7 @@ class StockExportMailer
 	{
 		global $langs;
 
-		$available = array_keys(ComposableProductKitStock::getExportColumns($langs));
-		$configured = getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS');
-		$columns = ($configured === '' ? ComposableProductKitStock::getDefaultExportColumns() : explode(',', $configured));
-		$columns = array_values(array_intersect($columns, $available));
-
-		return empty($columns) ? ComposableProductKitStock::getDefaultExportColumns() : $columns;
+		return ComposableProductKitStock::getConfiguredExportColumns($langs);
 	}
 
 	/**

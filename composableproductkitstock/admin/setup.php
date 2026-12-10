@@ -118,9 +118,9 @@ $formSetup->newItem('CPKSSetupSectionExport')->setAsTitle();
 $formSetup->newItem('COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORY')->setAsCategory('product');
 
 $columnsitem = $formSetup->newItem('COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS');
-$columnsitem->setAsMultiSelect(ComposableProductKitStock::getExportColumns($langs));
-$columnsitem->defaultFieldValue = implode(',', ComposableProductKitStock::getDefaultExportColumns());
-// Saved here rather than by FormSetup: an empty multiselect posts nothing, and at least one column is needed
+// A table, not setAsMultiSelect(): a multiselect posts its values in the order of the list, so the order could not be chosen
+$columnsitem->fieldInputOverride = composableproductkitstockGetColumnsInput($columnsitem->confKey);
+// Saved here rather than by FormSetup: at least one column is needed. The checkboxes are posted in the order of the rows.
 $columnsitem->setValueFromPostCallBack(function () use ($columnsitem) {
 	global $langs;
 	$values = GETPOST($columnsitem->confKey, 'array');

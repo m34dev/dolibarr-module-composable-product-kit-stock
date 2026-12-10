@@ -45,10 +45,13 @@ if (!$user->hasRight('stock', 'lire')) {
 }
 
 $available_columns = array();
+$variant_columns = array();
 $extra_columns = array();
 foreach (ComposableProductKitStock::getExportColumns($langs) as $key => $label) {
 	if (strpos($key, 'extra_') === 0) {
 		$extra_columns[$key] = $label;
+	} elseif (strpos($key, 'variant_') === 0) {
+		$variant_columns[$key] = $label;
 	} else {
 		$available_columns[$key] = $label;
 	}
@@ -93,6 +96,18 @@ foreach ($available_columns as $key => $label) {
 	print '<td>'.dol_escape_htmltag($label).'</td>';
 	print '<td class="center"><input type="checkbox" name="columns[]" value="'.dol_escape_htmltag($key).'" checked="checked"></td>';
 	print '</tr>';
+}
+
+if (!empty($variant_columns)) {
+	print '<tr class="liste_titre">';
+	print '<td colspan="2">'.$langs->trans('VariantAttributes').'</td>';
+	print '</tr>';
+	foreach ($variant_columns as $key => $label) {
+		print '<tr class="oddeven">';
+		print '<td>'.dol_escape_htmltag($label).'</td>';
+		print '<td class="center"><input type="checkbox" name="columns[]" value="'.dol_escape_htmltag($key).'"></td>';
+		print '</tr>';
+	}
 }
 
 if (!empty($extra_columns)) {
