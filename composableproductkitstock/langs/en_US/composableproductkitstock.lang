@@ -27,9 +27,6 @@ COMPOSABLEPRODUCTKITSTOCK_EXPORT_COMBINED_STOCKTooltip = Applies to the CSV expo
 # Export
 #
 ExportDataset_composableproductkitstock_0 = Composable Product Kit Stock Export
-RealStock = Real stock
-VirtualStock = Virtual stock
-ComposableStock = Composable stock
 ExportSelectColumn = Standard attributes
 ExportInclude = Include
 ExportDownloadCSV = Download CSV
@@ -46,6 +43,7 @@ CPKSSetupSectionEmail = Email
 COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORY = Product category
 COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORYTooltip = Products of this category and its sub-categories, on sale only. Leave empty to export all products on sale.
 COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS = Exported fields
+COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNSTooltip = Drag the rows to change the order of the columns. The CSV export downloaded manually follows this order too. Variant attributes (color, size...) are filled in for product variants only.
 CPKSCsvSeparator = CSV separator
 CPKSCsvSeparatorTooltip = Dolibarr setting used by all CSV exports. Numbers use a decimal comma when the separator is a semicolon.
 CPKSChangeCsvSeparator = Change in Data exports module setup

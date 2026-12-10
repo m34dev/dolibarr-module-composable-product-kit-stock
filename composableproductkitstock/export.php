@@ -60,6 +60,8 @@ if (empty($selected)) {
 	}
 }
 
+$selected = ComposableProductKitStock::sortExportColumns($selected, $langs); // In the order of the module setup
+
 $catId = (int) GETPOST('search_category_product_id', 'int');
 
 $productIds = ComposableProductKitStock::fetchExportProductIds($catId > 0 ? $catId : 0, true); // With sub-categories, as the export sent by email
@@ -67,7 +69,7 @@ if (!is_array($productIds)) {
 	print $db->lasterror();
 	exit;
 }
-$rows = ComposableProductKitStock::getExportRows($productIds, false);
+$rows = ComposableProductKitStock::getExportRows($productIds, false, $selected);
 
 top_httphead('text/csv');
 header('Content-Disposition: attachment; filename="product_kit_stock_'.dol_print_date(dol_now(), 'dayhourlog').'.csv"');

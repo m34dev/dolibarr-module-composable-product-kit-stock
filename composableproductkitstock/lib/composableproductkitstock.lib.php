@@ -76,6 +76,57 @@ function composableproductkitstockIntegerValidator($item, $min, $max)
 }
 
 /**
+ * Input of the exported fields on the setup page: one row per field, with a checkbox, that can be dragged to choose
+ * the order of the columns. The fields selected come first.
+ *
+ * Same drag and drop as Dolibarr's lists (tableDnD). Core's ajaxrow.tpl.php is not usable here, it saves the positions
+ * of database lines. Here the order is saved with the form: checkboxes are posted in the order of the rows.
+ *
+ * @param	string	$htmlname	Name of the input
+ * @return	string				HTML
+ */
+function composableproductkitstockGetColumnsInput($htmlname)
+{
+	global $conf, $langs;
+
+	$labels = ComposableProductKitStock::getExportColumns($langs);
+	$selected = ComposableProductKitStock::getConfiguredExportColumns($langs);
+	$grip = DOL_URL_ROOT.'/theme/'.$conf->theme.'/img/grip.png';
+
+	$out = '<table id="'.$htmlname.'" class="noborder nomarginbottom">';
+	foreach (ComposableProductKitStock::sortExportColumns(array_keys($labels), $langs) as $key) {
+		$id = $htmlname.'_'.$key;
+		$label = dol_escape_htmltag($labels[$key]);
+		if (strpos($key, 'variant_') === 0) {
+			// An extrafield may have the same label
+			$label .= ' <span class="opacitymedium">('.$langs->trans('ProductAttribute').')</span>';
+		}
+		$out .= '<tr class="oddeven">';
+		$out .= '<td class="tdlineupdown center" style="width: 20px; background: url(\''.$grip.'\') no-repeat center center">&nbsp;</td>';
+		$out .= '<td><input type="checkbox" id="'.dol_escape_htmltag($id).'" name="'.$htmlname.'[]" value="'.dol_escape_htmltag($key).'"'.(in_array($key, $selected) ? ' checked' : '').'>';
+		$out .= ' <label for="'.dol_escape_htmltag($id).'">'.$label.'</label></td>';
+		$out .= '</tr>';
+	}
+	$out .= '</table>';
+
+	if (!empty($conf->use_javascript_ajax)) {
+		$out .= '<script nonce="'.getNonce().'">
+			jQuery(document).ready(function() {
+				if (jQuery.fn.tableDnD) {
+					jQuery("#'.$htmlname.'").tableDnD({ onDragClass: "dragClass", dragHandle: "td.tdlineupdown" });
+					jQuery("#'.$htmlname.' .tdlineupdown").hover(
+						function() { jQuery(this).addClass("showDragHandle"); },
+						function() { jQuery(this).removeClass("showDragHandle"); }
+					);
+				}
+			});
+		</script>';
+	}
+
+	return $out;
+}
+
+/**
  * Problems in the configuration that would prevent the stock export emails from being sent, shown on the setup page.
  *
  * @param	DoliDB				$db		Database handler

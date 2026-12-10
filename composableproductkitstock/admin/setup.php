@@ -118,9 +118,7 @@ $formSetup->newItem('CPKSSetupSectionExport')->setAsTitle();
 $formSetup->newItem('COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORY')->setAsCategory('product');
 
 $columnsitem = $formSetup->newItem('COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS');
-$columnsitem->setAsMultiSelect(ComposableProductKitStock::getExportColumns($langs));
-$columnsitem->defaultFieldValue = implode(',', ComposableProductKitStock::getDefaultExportColumns());
-// Saved here rather than by FormSetup: an empty multiselect posts nothing, and at least one column is needed
+// Saved here rather than by FormSetup: at least one column is needed. The checkboxes are posted in the order of the rows.
 $columnsitem->setValueFromPostCallBack(function () use ($columnsitem) {
 	global $langs;
 	$values = GETPOST($columnsitem->confKey, 'array');
@@ -252,6 +250,10 @@ if ($action == 'update') {
 	$showpreview = true;
 }
 
+// Input of the exported fields: a table, not setAsMultiSelect(), as a multiselect posts its values in the order of the list,
+// so the order could not be chosen. Built after the actions, to show the values posted when the form could not be saved.
+$columnsitem->fieldInputOverride = composableproductkitstockGetColumnsInput($columnsitem->confKey);
+
 $action = 'edit';
 
 /*
@@ -302,7 +304,8 @@ if ($mailer->isAutoEnabled()) {
 	$status[] = $langs->trans('CPKSStatusDisabled');
 }
 if (getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_LASTRUN')) {
-	$status[] = $langs->trans('CPKSStatusLastRun', dol_escape_htmltag(getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_LASTRUN')));
+	// Stored from trans(), so accents are already HTML entities: decoded first, else escaped twice
+	$status[] = $langs->trans('CPKSStatusLastRun', dol_escape_htmltag(dol_html_entity_decode(getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_LASTRUN'), ENT_QUOTES | ENT_HTML5)));
 }
 print info_admin(implode('<br>', $status), 0, 0, 'info');
 

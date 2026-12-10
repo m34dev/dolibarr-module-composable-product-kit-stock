@@ -42,6 +42,16 @@ class ComposableProductKitStock
 	private static $productExtraFields = null;
 
 	/**
+	 * @var array<int,string>|null	Variant attributes (color, size...), loaded once
+	 */
+	private static $variantAttributes = null;
+
+	/**
+	 * @var array<int,string>|null	Values of the variant attributes, loaded once
+	 */
+	private static $variantValueLabels = null;
+
+	/**
 	 * Product extrafields definitions.
 	 *
 	 * @return	ExtraFields
@@ -58,7 +68,107 @@ class ComposableProductKitStock
 	}
 
 	/**
-	 * Columns available in the stock export: standard attributes, then product extrafields (key 'extra_<code>').
+	 * Labels of the product extrafields that hold a value: not the separators.
+	 *
+	 * @return	array<string,string>	Extrafield code => label (translation key or text)
+	 */
+	private static function getProductExtraFieldsLabels()
+	{
+		$extrafields = self::getProductExtraFields();
+		$labels = array();
+		if (!empty($extrafields->attributes['product']['label'])) {
+			foreach ($extrafields->attributes['product']['label'] as $key => $label) {
+				if ($extrafields->attributes['product']['type'][$key] !== 'separate') {
+					$labels[$key] = $label;
+				}
+			}
+		}
+		return $labels;
+	}
+
+	/**
+	 * Variant attributes (color, size...), in the order of their setup. None if the variants module is disabled.
+	 *
+	 * @return	array<int,string>	Attribute id => label
+	 */
+	private static function getVariantAttributes()
+	{
+		global $db;
+
+		if (self::$variantAttributes === null) {
+			self::$variantAttributes = array();
+			if (isModEnabled('variants')) {
+				require_once DOL_DOCUMENT_ROOT.'/variants/class/ProductAttribute.class.php';
+				$attribute = new ProductAttribute($db);
+				foreach ($attribute->fetchAll() as $attr) {
+					self::$variantAttributes[(int) $attr->id] = (string) $attr->label;
+				}
+			}
+		}
+		return self::$variantAttributes;
+	}
+
+	/**
+	 * Values of all the variant attributes, read once to avoid a query per exported value.
+	 *
+	 * @return	array<int,string>	Attribute value id => label
+	 */
+	private static function getVariantValueLabels()
+	{
+		global $db;
+
+		if (self::$variantValueLabels === null) {
+			self::$variantValueLabels = array();
+			foreach (array_keys(self::getVariantAttributes()) as $attributeId) {
+				require_once DOL_DOCUMENT_ROOT.'/variants/class/ProductAttributeValue.class.php';
+				$attributeValue = new ProductAttributeValue($db);
+				foreach ($attributeValue->fetchAllByProductAttribute($attributeId, false, 1) as $value) {
+					self::$variantValueLabels[(int) $value->id] = (string) $value->value;
+				}
+			}
+		}
+		return self::$variantValueLabels;
+	}
+
+	/**
+	 * Attribute values of a product, if it is a variant of another product.
+	 *
+	 * @param	int		$productId		Product id
+	 * @return	array<int,string>		Attribute id => value label. Empty if the product is not a variant.
+	 */
+	private static function getVariantValues($productId)
+	{
+		global $db;
+
+		require_once DOL_DOCUMENT_ROOT.'/variants/class/ProductCombination.class.php';
+		require_once DOL_DOCUMENT_ROOT.'/variants/class/ProductCombination2ValuePair.class.php';
+
+		$combination = new ProductCombination($db);
+		$result = $combination->fetchByFkProductChild($productId, 1);
+		if ($result == 0) {
+			return array();
+		}
+		$pairs = -1;
+		if ($result > 0) {
+			$pair = new ProductCombination2ValuePair($db);
+			$pairs = $pair->fetchByFkCombination($combination->id);
+		}
+		if (!is_array($pairs)) {
+			dol_syslog(__METHOD__.' error reading the variant attributes of product ID: '.$productId.' '.$db->lasterror(), LOG_ERR);
+			return array();
+		}
+
+		$labels = self::getVariantValueLabels();
+		$values = array();
+		foreach ($pairs as $pair) {
+			$values[(int) $pair->fk_prod_attr] = isset($labels[(int) $pair->fk_prod_attr_val]) ? $labels[(int) $pair->fk_prod_attr_val] : '';
+		}
+		return $values;
+	}
+
+	/**
+	 * Columns available in the stock export: standard attributes, variant attributes (key 'variant_<attribute id>'),
+	 * then product extrafields (key 'extra_<code>').
 	 *
 	 * @param	Translate	$outputlangs	Language of the labels
 	 * @return	array<string,string>		Column key => label (not HTML escaped)
@@ -81,11 +191,12 @@ class ComposableProductKitStock
 		}
 		$columns['url'] = $outputlangs->transnoentitiesnoconv('PublicUrl');
 
-		$extrafields = self::getProductExtraFields();
-		if (!empty($extrafields->attributes['product']['label'])) {
-			foreach ($extrafields->attributes['product']['label'] as $key => $extralabel) {
-				$columns['extra_'.$key] = $outputlangs->transnoentitiesnoconv($extralabel);
-			}
+		foreach (self::getVariantAttributes() as $attributeId => $attributeLabel) {
+			$columns['variant_'.$attributeId] = $attributeLabel;
+		}
+
+		foreach (self::getProductExtraFieldsLabels() as $key => $extralabel) {
+			$columns['extra_'.$key] = $outputlangs->transnoentitiesnoconv($extralabel);
 		}
 
 		return $columns;
@@ -102,6 +213,35 @@ class ComposableProductKitStock
 			return array('ref', 'label', 'price', 'stock', 'url');
 		}
 		return array('ref', 'label', 'price', 'stock', 'physical_stock', 'url');
+	}
+
+	/**
+	 * Columns of the export selected in the module setup, in the order of the setup (only those still available).
+	 *
+	 * @param	Translate	$outputlangs	Language
+	 * @return	string[]
+	 */
+	public static function getConfiguredExportColumns($outputlangs)
+	{
+		$configured = getDolGlobalString('COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS');
+		$columns = ($configured === '' ? self::getDefaultExportColumns() : explode(',', $configured));
+		$columns = array_values(array_intersect($columns, array_keys(self::getExportColumns($outputlangs))));
+
+		return empty($columns) ? self::getDefaultExportColumns() : $columns;
+	}
+
+	/**
+	 * Sort columns as in the module setup. Those not selected in the setup come last, in the standard order.
+	 *
+	 * @param	string[]	$columns		Column keys
+	 * @param	Translate	$outputlangs	Language
+	 * @return	string[]
+	 */
+	public static function sortExportColumns($columns, $outputlangs)
+	{
+		$order = array_merge(self::getConfiguredExportColumns($outputlangs), array_keys(self::getExportColumns($outputlangs)));
+
+		return array_values(array_intersect(array_unique($order), $columns));
 	}
 
 	/**
@@ -177,15 +317,21 @@ class ComposableProductKitStock
 	 *
 	 * @param	int[]	$productIds		Product ids
 	 * @param	bool	$onSaleOnly		Skip the products not on sale
+	 * @param	string[]|null	$columns	Columns that will be exported: the variant attributes not in it are not read. Null for all.
 	 * @return	array<int,array<string,mixed>>	One array column key => value per product
 	 */
-	public static function getExportRows($productIds, $onSaleOnly = false)
+	public static function getExportRows($productIds, $onSaleOnly = false, $columns = null)
 	{
 		global $db;
 
-		$extrafields = self::getProductExtraFields();
-		$extrakeys = empty($extrafields->attributes['product']['label']) ? array() : array_keys($extrafields->attributes['product']['label']);
+		$extrakeys = array_keys(self::getProductExtraFieldsLabels());
 		$combined = self::isExportStockCombined();
+		$variantAttributeIds = array();
+		foreach (array_keys(self::getVariantAttributes()) as $attributeId) {
+			if ($columns === null || in_array('variant_'.$attributeId, $columns)) {
+				$variantAttributeIds[] = $attributeId;
+			}
+		}
 
 		$rows = array();
 		foreach ($productIds as $productId) {
@@ -222,6 +368,13 @@ class ComposableProductKitStock
 				'physical_stock' => $physical_stock,
 				'url'   => (string) $product->url,
 			);
+			if (!empty($variantAttributeIds)) {
+				// Attributes of the product itself: empty for parent products, and for kits made of variants
+				$variantValues = self::getVariantValues((int) $product->id);
+				foreach ($variantAttributeIds as $attributeId) {
+					$values['variant_'.$attributeId] = isset($variantValues[$attributeId]) ? $variantValues[$attributeId] : '';
+				}
+			}
 			foreach ($extrakeys as $key) {
 				$values['extra_'.$key] = isset($product->array_options['options_'.$key]) ? $product->array_options['options_'.$key] : '';
 			}
@@ -265,9 +418,18 @@ class ComposableProductKitStock
 
 		$out = "\xEF\xBB\xBF";
 
-		$headers = array();
+		$titles = array();
 		foreach ($columns as $col) {
-			$headers[] = self::csvQuote(isset($labels[$col]) ? $labels[$col] : $col);
+			$titles[$col] = isset($labels[$col]) ? $labels[$col] : $col;
+		}
+		$nbuses = array_count_values($titles);
+		$headers = array();
+		foreach ($titles as $col => $title) {
+			if ($nbuses[$title] > 1 && strpos($col, 'variant_') === 0) {
+				// Another column, as an extrafield, has the same label
+				$title .= ' ('.$outputlangs->transnoentitiesnoconv('ProductAttribute').')';
+			}
+			$headers[] = self::csvQuote($title);
 		}
 		$out .= implode($separator, $headers)."\n";
 
