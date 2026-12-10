@@ -27,9 +27,6 @@ COMPOSABLEPRODUCTKITSTOCK_EXPORT_COMBINED_STOCKTooltip = Applies to the CSV expo
 # Export
 #
 ExportDataset_composableproductkitstock_0 = Composable Product Kit Stock Export
-RealStock = Real stock
-VirtualStock = Virtual stock
-ComposableStock = Composable stock
 ExportSelectColumn = Standard attributes
 ExportInclude = Include
 ExportDownloadCSV = Download CSV

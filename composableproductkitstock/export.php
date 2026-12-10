@@ -69,7 +69,7 @@ if (!is_array($productIds)) {
 	print $db->lasterror();
 	exit;
 }
-$rows = ComposableProductKitStock::getExportRows($productIds, false);
+$rows = ComposableProductKitStock::getExportRows($productIds, false, $selected);
 
 top_httphead('text/csv');
 header('Content-Disposition: attachment; filename="product_kit_stock_'.dol_print_date(dol_now(), 'dayhourlog').'.csv"');

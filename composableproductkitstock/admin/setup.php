@@ -118,8 +118,6 @@ $formSetup->newItem('CPKSSetupSectionExport')->setAsTitle();
 $formSetup->newItem('COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORY')->setAsCategory('product');
 
 $columnsitem = $formSetup->newItem('COMPOSABLEPRODUCTKITSTOCK_EMAIL_COLUMNS');
-// A table, not setAsMultiSelect(): a multiselect posts its values in the order of the list, so the order could not be chosen
-$columnsitem->fieldInputOverride = composableproductkitstockGetColumnsInput($columnsitem->confKey);
 // Saved here rather than by FormSetup: at least one column is needed. The checkboxes are posted in the order of the rows.
 $columnsitem->setValueFromPostCallBack(function () use ($columnsitem) {
 	global $langs;
@@ -251,6 +249,10 @@ if ($action == 'update') {
 } elseif ($action == 'preview') {
 	$showpreview = true;
 }
+
+// Input of the exported fields: a table, not setAsMultiSelect(), as a multiselect posts its values in the order of the list,
+// so the order could not be chosen. Built after the actions, to show the values posted when the form could not be saved.
+$columnsitem->fieldInputOverride = composableproductkitstockGetColumnsInput($columnsitem->confKey);
 
 $action = 'edit';
 

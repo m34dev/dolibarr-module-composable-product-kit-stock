@@ -140,18 +140,6 @@ class StockExportMailer
 	}
 
 	/**
-	 * Columns of the emailed export, in the order of the module setup (only those still available).
-	 *
-	 * @return	string[]
-	 */
-	public function getExportColumns()
-	{
-		global $langs;
-
-		return ComposableProductKitStock::getConfiguredExportColumns($langs);
-	}
-
-	/**
 	 * Is the scheduled job allowed to send now: within the configured hours (server time zone) and,
 	 * if configured, on a working day (Monday to Friday).
 	 *
@@ -672,12 +660,14 @@ class StockExportMailer
 	 */
 	public function getExportRows()
 	{
+		global $langs;
+
 		if ($this->exportRows === null) {
 			$productIds = ComposableProductKitStock::fetchExportProductIds(getDolGlobalInt('COMPOSABLEPRODUCTKITSTOCK_EMAIL_PRODUCT_CATEGORY'), true);
 			if (!is_array($productIds)) {
 				return -1;
 			}
-			$this->exportRows = ComposableProductKitStock::getExportRows($productIds, true);
+			$this->exportRows = ComposableProductKitStock::getExportRows($productIds, true, ComposableProductKitStock::getConfiguredExportColumns($langs));
 		}
 		return $this->exportRows;
 	}
@@ -713,7 +703,7 @@ class StockExportMailer
 		}
 
 		$file = $dir.'/stock_kits_'.dol_print_date(dol_now(), '%Y%m%d-%H%M', 'tzserver').'.csv';
-		$content = ComposableProductKitStock::buildExportCsv($this->getExportColumns(), $rows, $outputlangs);
+		$content = ComposableProductKitStock::buildExportCsv(ComposableProductKitStock::getConfiguredExportColumns($outputlangs), $rows, $outputlangs);
 		if (file_put_contents($file, $content) === false) {
 			$this->error = 'Failed to write file '.$file;
 			return '';
