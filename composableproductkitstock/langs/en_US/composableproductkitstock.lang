@@ -32,6 +32,7 @@ ExportInclude = Include
 ExportDownloadCSV = Download CSV
 ExportEffectiveStock = Stock (composable for kits, physical for other products)
 ExportCombinedStock = Stock (physical + composable for kits)
+ExportProductId = Product ID
 ExportFilter = Filters
 #
 # Automatic email sending of the export

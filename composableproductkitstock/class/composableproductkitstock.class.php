@@ -178,6 +178,7 @@ class ComposableProductKitStock
 		$outputlangs->loadLangs(array('products', 'stocks', 'composableproductkitstock@composableproductkitstock'));
 
 		$columns = array(
+			'id'    => $outputlangs->transnoentitiesnoconv('ExportProductId'),
 			'ref'   => $outputlangs->transnoentitiesnoconv('Ref'),
 			'label' => $outputlangs->transnoentitiesnoconv('Label'),
 			'price' => $outputlangs->transnoentitiesnoconv('Price'),
@@ -361,6 +362,7 @@ class ComposableProductKitStock
 			}
 
 			$values = array(
+				'id'    => (int) $product->id,
 				'ref'   => (string) $product->ref,
 				'label' => (string) $product->label,
 				'price' => isset($product->price) ? (float) $product->price : 0.0,
